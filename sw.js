@@ -1,5 +1,5 @@
 // Caché sencilla para que Quantum Door abra sin conexión una vez visitada.
-const CACHE = 'qdoor-v2';
+const CACHE = 'qdoor-v3';
 const CORE = ['./', 'index.html', 'style.css', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(
