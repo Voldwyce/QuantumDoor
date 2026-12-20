@@ -4,7 +4,7 @@
 
 **[Open the app](https://voldwyce.github.io/QuantumDoor/)**
 
-<img src="./screenshot.png" width="900" alt="Quantum Door: the door open, warm light from the room behind it spilling onto the floor" />
+<img src="./screenshot.png" width="900" alt="Quantum Door, Galaxia scene: the door open in a glowing pool under a spiral galaxy" />
 
 ## What it does
 
@@ -15,17 +15,28 @@
 - Installs to the home screen and works offline (manifest + service worker).
 - Nothing leaves the device: state lives in `localStorage` and syncs between open tabs.
 
-## The scene
+## Scenes
 
-The door is rendered in real time with three.js, no models or image textures. Everything is built in code:
+Three scenes you can switch from the header (the choice is remembered). Every one is built in code with three.js, with no models or image textures.
 
-- A plaster wall extruded around the doorway, with normal and roughness maps generated from canvas noise.
-- A painted panel door with mouldings, brass lever handles, roses and hinges, opening inward on a damped spring that settles with a small bounce when it shuts.
-- The light lives in the room behind the door. When it opens, a warm spotlight casts the door's shadow onto the floor, dust drifts in the beam and a thin line leaks under the door when it is closed.
-- AgX tone mapping, image-based lighting from a room environment, soft shadow maps, light bloom, film grain and vignette.
-- The camera shifts its view offset so the door sits beside the text on desktop and above it on phones, with slight pointer parallax.
+<img src="./docs/skins.png" width="900" alt="The three scenes, closed and open: Galaxia, Ruinas and Habitación" />
 
-The interface around it is typographic: Instrument Serif for the state, JetBrains Mono for the details.
+**Galaxia.** Glowing pools on terraces of dark rock under a huge spiral galaxy.
+- The sky is one shader: a tilted spiral with warped arms, dust lanes and a slow spin, plus nebula veils, twinkling stars and four-point flares.
+- The terrain is a terraced heightfield. The water reflects in real time, and its edge glows wherever it meets the rock, read from a height map of the terrain.
+- Ripples run out from the base of the door, and a stronger wave goes out each time you toggle it.
+- Through the open door there is another space, rendered from the viewer's own angle so it has real depth, with sparks drifting out of it.
+
+**Ruinas.** A summer afternoon in shallow water between mossy stone ruins.
+- The cumulus clouds are drawn in two-tone anime shading, and the mountains fade into the haze.
+- The walls are stacked from instanced blocks that crumble towards the top. Sixteen thousand grass blades move in the wind.
+- The door's peeling green paint is generated on a canvas. Its broken window already shows another sky.
+- Opening it reveals a dusk with the Milky Way and a calm sea. Its pink light lands on the water and tints the whole scene towards evening.
+
+**Habitación.** An interior door in a plaster wall, with the light in the room behind it.
+- When the door opens, a warm spotlight casts its shadow across the floor and dust drifts in the beam.
+
+All three share the same state logic, the damped spring that swings the door, and a post-processing stack (bloom, film grain, vignette and a touch of chromatic aberration). On phones the camera reframes so the door sits above the text.
 
 ## Run it locally
 
@@ -40,6 +51,7 @@ No build step: three.js loads from a CDN through an import map.
 | File | What it does |
 |---|---|
 | `index.html` | Layout, history panel, import map |
-| `main.js` | State and history, scene, materials, lighting and post-processing |
+| `main.js` | State, history, scene switching and the door spring |
+| `scenes/` | `galaxia.js`, `ruinas.js`, `habitacion.js` and the shared `lib.js` (water, door, sparks, post-processing) |
 | `style.css` | Typography, layout and the cooldown bar |
 | `sw.js`, `manifest.webmanifest` | Offline cache and install as an app |
