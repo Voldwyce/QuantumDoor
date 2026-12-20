@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Quantum Door · ¿Cerraste la puerta?</title>
-<meta name="description" content="Quantum Door: apunta si has cerrado la puerta y compruébalo desde el móvil cuando te entre la duda." />
-<meta name="theme-color" content="#05060f" />
+<title>Quantum Door</title>
+<meta name="description" content="¿Cerraste la puerta? Apúntalo al salir y compruébalo cuando te entre la duda." />
+<meta name="theme-color" content="#141210" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta property="og:title" content="Quantum Door" />
-<meta property="og:description" content="¿Cerraste la puerta? Compruébalo aquí." />
+<meta property="og:description" content="¿Cerraste la puerta? Compruébalo en un segundo." />
 <meta property="og:image" content="https://voldwyce.github.io/QuantumDoor/screenshot.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
 <script type="importmap">
 { "imports": {
@@ -24,42 +25,34 @@
 } }
 </script>
 </head>
-<body class="is-closed">
-  <canvas id="scene" aria-hidden="true"></canvas>
+<body class="closed">
+  <canvas id="scene" aria-label="Puerta en 3D. Haz clic para cambiar su estado."></canvas>
+  <div class="veil" id="veil"></div>
 
-  <div id="intro" class="intro">
-    <div class="intro-ring"></div>
-    <p class="intro-title">QUANTUM&nbsp;DOOR</p>
-    <p class="intro-sub">sincronizando el estado de la puerta…</p>
-  </div>
-
-  <header class="top">
-    <div class="brand">
-      <span class="brand-mark"></span>
-      <span>QUANTUM&nbsp;DOOR</span>
-    </div>
-    <button id="historyBtn" class="ghost" aria-controls="history" aria-expanded="false">Historial</button>
+  <header class="mast">
+    <p class="mark"><em>Quantum</em> Door</p>
+    <p class="index">Nº <span id="count">000</span></p>
   </header>
 
-  <main class="panel" aria-live="polite">
-    <p class="question">¿Cerraste la puerta?</p>
-    <h1 id="status" class="status">CERRADA</h1>
-    <p id="since" class="since">—</p>
-
-    <button id="toggle" class="toggle" type="button">
-      <svg class="cd" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" /></svg>
-      <span id="toggleLabel">Marcar como abierta</span>
+  <section class="readout" aria-live="polite">
+    <p class="kicker">¿Cerraste la puerta?</p>
+    <h1 id="status">Cerrada<span class="dot">.</span></h1>
+    <p class="since" id="since">Aún sin registrar</p>
+    <button id="toggle" class="act" type="button">
+      <span id="toggleLabel">Marcar como abierta</span><span class="arrow" aria-hidden="true">→</span>
+      <i class="bar" aria-hidden="true"></i>
     </button>
-    <p class="hint">Toca la puerta o el botón · se bloquea 3 s para que no la cambies sin querer</p>
-  </main>
+  </section>
 
-  <aside id="history" class="history" hidden>
-    <div class="history-head">
-      <h2>Historial</h2>
-      <button id="closeHistory" class="ghost" aria-label="Cerrar historial">✕</button>
-    </div>
+  <nav class="foot">
+    <button id="historyBtn" class="link" aria-controls="history" aria-expanded="false">Historial</button>
+    <span class="hint">Clic en la puerta · <kbd>Espacio</kbd></span>
+  </nav>
+
+  <aside id="history" class="log" hidden>
+    <header><p>Historial</p><button id="closeHistory" class="link" aria-label="Cerrar historial">Cerrar</button></header>
     <ol id="historyList"></ol>
-    <p class="note">Se guarda solo en este navegador. Añádela a la pantalla de inicio para tenerla siempre a mano.</p>
+    <p class="note">Se guarda solo en este dispositivo. Añádela a la pantalla de inicio y la tendrás a un toque.</p>
   </aside>
 
   <script type="module" src="main.js"></script>
