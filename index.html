@@ -1,48 +1,67 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Anomalía Cuántica</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" type="image/jpeg" href="https://skycr.org/wp-content/uploads/2024/09/supernova.jpg">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Quantum Door · ¿Cerraste la puerta?</title>
+<meta name="description" content="Quantum Door: apunta si has cerrado la puerta y compruébalo desde el móvil cuando te entre la duda." />
+<meta name="theme-color" content="#05060f" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta property="og:title" content="Quantum Door" />
+<meta property="og:description" content="¿Cerraste la puerta? Compruébalo aquí." />
+<meta property="og:image" content="https://voldwyce.github.io/QuantumDoor/screenshot.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
 </head>
-<body>
-    <div class="stars" id="stars"></div>
-    
-    <div class="loading-animation" id="loadingScreen">
-        <h1 class="loading-title">ANOMALÍA CUÁNTICA</h1>
-        <p class="loading-subtitle">Entrando en la anomalía...</p>
-        <div class="quantum-loader"></div>
-    </div>
-    
-    <div class="container">
-        <div id="mainScreen" class="main-screen-enter">
-            <div class="welcome-section">
-                <div class="welcome-text">
-                    Puerta Ferroviaria Anomala
-                </div>
-            </div>
-            
-            <div class="door-section">
-                <div class="door-container" onclick="toggleDoor()">
-                    <div class="door" id="door">
-                        <div class="door-light"></div>
-                        <div class="door-number" id="doorNumber">CERRADA</div>
-                    </div>
-                    <div class="cooldown-timer hidden" id="cooldownTimer"></div>
-                </div>
-            </div>
-            
-            <div class="info-section">
-                <p class="info-text">🚪 Haz clic en la puerta para controlar el acceso</p>
-                <p class="info-text mt-4">🔒 Sistema protegido con cooldown cuantico</p>
-            </div>
-        </div>
-    </div>
+<body class="is-closed">
+  <canvas id="scene" aria-hidden="true"></canvas>
 
-    <script src="main.js"></script>
+  <div id="intro" class="intro">
+    <div class="intro-ring"></div>
+    <p class="intro-title">QUANTUM&nbsp;DOOR</p>
+    <p class="intro-sub">sincronizando el estado de la puerta…</p>
+  </div>
+
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span>QUANTUM&nbsp;DOOR</span>
+    </div>
+    <button id="historyBtn" class="ghost" aria-controls="history" aria-expanded="false">Historial</button>
+  </header>
+
+  <main class="panel" aria-live="polite">
+    <p class="question">¿Cerraste la puerta?</p>
+    <h1 id="status" class="status">CERRADA</h1>
+    <p id="since" class="since">—</p>
+
+    <button id="toggle" class="toggle" type="button">
+      <svg class="cd" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" /></svg>
+      <span id="toggleLabel">Marcar como abierta</span>
+    </button>
+    <p class="hint">Toca la puerta o el botón · se bloquea 3 s para que no la cambies sin querer</p>
+  </main>
+
+  <aside id="history" class="history" hidden>
+    <div class="history-head">
+      <h2>Historial</h2>
+      <button id="closeHistory" class="ghost" aria-label="Cerrar historial">✕</button>
+    </div>
+    <ol id="historyList"></ol>
+    <p class="note">Se guarda solo en este navegador. Añádela a la pantalla de inicio para tenerla siempre a mano.</p>
+  </aside>
+
+  <script type="module" src="main.js"></script>
 </body>
 </html>
