@@ -21,9 +21,9 @@ export function loadTex(name, { repeat = true, mip = true } = {}) {
 /* ---------------------------------------------------------------- calidad */
 export const params = new URLSearchParams(location.search);
 export const coarse = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560;
-const saved = (() => { try { return localStorage.getItem('quantumdoor_q'); } catch (e) { return null; } })();
+const saved = (() => { try { return sessionStorage.getItem('quantumdoor_q'); } catch (e) { return null; } })();
 export let HIGH = params.get('q') ? params.get('q') !== 'low' : !coarse && saved !== 'low';
-export function setLow() { HIGH = false; try { localStorage.setItem('quantumdoor_q', 'low'); } catch (e) { /* modo privado */ } }
+export function setLow() { HIGH = false; try { sessionStorage.setItem('quantumdoor_q', 'low'); } catch (e) { /* modo privado */ } }
 
 export function makeRenderer(canvas, { shadows = false } = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
@@ -83,7 +83,7 @@ export function focusGrid(reg, cx, cz, seg, pow = 1.7) {
 /* ---------------------------------------------------------------- cadena de imagen */
 const DEPTH_FN = /* glsl */`
   uniform sampler2D tDepth; uniform mat4 uInvProj; uniform mat4 uCamW;
-  vec3 viewPos(vec2 uv){ float d = texture2D(tDepth, uv).x; vec4 p = uInvProj * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }`;
+  vec3 viewPos(vec2 uv){ float d = textureLod(tDepth, uv, 0.).x; vec4 p = uInvProj * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }`;
 
 export function makePipeline(renderer, { fog = 'vec3 applyFog(vec3 c, vec3 w, float d, bool sky){ return c; }', fogUniforms = {}, ao = { radius: 0.45, amount: 1.1, tint: '#000000' },
   bloom = 0.07, exposure = 1, contrast = 1.05, saturation = 1.08, vignette = 0.28, grain = 0.022, chroma = 0.00016, lift = [0, 0, 0], shafts = 0 } = {}) {
@@ -129,7 +129,7 @@ export function makePipeline(renderer, { fog = 'vec3 applyFog(vec3 c, vec3 w, fl
   // rayos de luz: desenfoque radial desde el hueco de la puerta
   const rayMat = pass(`uniform sampler2D tMap; uniform vec2 uC; uniform vec4 uBox; uniform float uLen, uFirst, uAsp;
     void main(){ vec2 d = (uC - vUv) * uLen / 14.; vec3 s = vec3(0); float w = 0.; float j = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584))));
-      for (int i = 0; i < 14; i++){ float f = (float(i) + j); vec2 u = vUv + d * f; vec3 c = texture2D(tMap, u).rgb; float k = 1. - f / 16.;
+      for (int i = 0; i < 14; i++){ float f = (float(i) + j); vec2 u = vUv + d * f; vec3 c = textureLod(tMap, u, 0.).rgb; float k = 1. - f / 16.;
         if (uFirst > .5) { vec2 q = smoothstep(uBox.zw * 1.12, uBox.zw * .92, abs(u - uBox.xy)); c *= q.x * q.y; } s += c * k; w += k; }
       gl_FragColor = vec4(s / w, 1.); }`,
   { tMap: { value: null }, uC: { value: new THREE.Vector2(.5, .5) }, uBox: { value: new THREE.Vector4(.5, .5, .1, .1) }, uLen: { value: .6 }, uFirst: { value: 1 }, uAsp: { value: 1 } });
@@ -212,7 +212,7 @@ export function stage(canvas, renderer, post, camera, view) {
     resize: apply, get portrait() { return portrait; }, get view() { return portrait ? view.mobile : view.desktop; },
     // si la tarjeta gráfica no llega, baja la resolución antes de que se note el tirón
     tick(dt) {
-      if (fixed || dt <= 0 || document.hidden) return; acc += dt; n += 1; if (n < 45) return;
+      if (fixed || dt <= 0 || dt > .15 || document.hidden) return;   // por encima de 150 ms es el navegador ahorrando, no la GPU acc += dt; n += 1; if (n < 45) return;
       const ms = acc / n * 1000; acc = n = 0;
       if (ms > 21 && scale > .5) { slow += 1; scale = Math.max(.5, scale * (ms > 34 ? .72 : .85)); if (slow === 2) post.setAO(false); apply(); }
       else if (ms > 30 && HIGH) dispatchEvent(new Event('qd-slow'));      // ni así: se vuelve a montar con menos geometría

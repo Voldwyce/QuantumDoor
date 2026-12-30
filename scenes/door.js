@@ -34,7 +34,7 @@ export const BUMP = /* glsl */`
 
 /* tablas biseladas con UV a lo largo de la veta y la medida de cada pieza para gastar los cantos */
 function plank(w, h, d, x, y, z, { r = 0.006, along = h >= w ? 'y' : 'x', R, seg = 2, rot = 0 }) {
-  const g = new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w * .45, h * .45, d * .45)).toNonIndexed(); g.deleteAttribute('uv');
+  const g = new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w * .45, h * .45, d * .45)); g.deleteAttribute('uv');
   const p = g.attributes.position, n = g.attributes.normal, N = p.count, uv = new Float32Array(N * 2), aL = new Float32Array(N * 3), aH = new Float32Array(N * 3), ou = R() * 7, ov = R() * 7;
   for (let i = 0; i < N; i++) {
     const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), side = Math.abs(n.getX(i)) > .7 ? 0 : Math.abs(n.getY(i)) > .7 ? 1 : 2;
@@ -154,7 +154,7 @@ export function makePortal(kind, uniforms) {
           c = mix(vec3(.03, .20, .24), sk, f); c = mix(c, vec3(.74, .86, .96), 1. - exp(-t * .006)); }
         // tres franjas de hierba a distinta distancia
         for (int i = 2; i >= 0; i--) { float f = float(i), z = 1.4 + f * 3.4; float t = (ro.z + z) / -rd.z; if (t < 0.) continue; vec3 q = ro + rd * t; float x = q.x * (5.5 - f) + f * 31. + sin(uTime * 1.1 + q.x * 2.) * .12 * max(q.y, 0.) * 3.;
-          float b = 0.; for (int k = 0; k < 3; k++) { float X = x * (1. + float(k) * .63) + float(k) * 7.; float id = floor(X); vec2 h = hash2(vec2(id, f + float(k) * 9.)); float bx = fract(X) - .5 - (h.x - .5) * .5 - (h.y - .5) * q.y * 1.6; float top = (.16 + h.x * .42) * smoothstep(.36, .62, texture2D(tNoise, vec2(q.x * .05 + f * .3, .4)).r + .12 * f) * (1. + f * .3); b = max(b, smoothstep(.0, .05, (1. - q.y / max(top, .001)) * .30 - abs(bx)) * step(-.05, q.y)); }
+          float b = 0.; for (int k = 0; k < 3; k++) { float X = x * (1. + float(k) * .63) + float(k) * 7.; float id = floor(X); vec2 h = hash2(vec2(id, f + float(k) * 9.)); float bx = fract(X) - .5 - (h.x - .5) * .5 - (h.y - .5) * q.y * 1.6; float top = (.16 + h.x * .42) * smoothstep(.36, .62, textureLod(tNoise, vec2(q.x * .05 + f * .3, .4), 0.).r + .12 * f) * (1. + f * .3); b = max(b, smoothstep(.0, .05, (1. - q.y / max(top, .001)) * .30 - abs(bx)) * step(-.05, q.y)); }
           vec3 g = mix(vec3(.05, .16, .03), vec3(.50, .74, .16), clamp(q.y * 2.1, 0., 1.)); g = mix(g, vec3(.6, .78, .86), f * .16); c = mix(c, g, b); }
         return c; }` : `
       vec3 world(vec3 ro, vec3 rd){

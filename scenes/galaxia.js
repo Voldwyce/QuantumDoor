@@ -178,7 +178,7 @@ export async function mount(canvas) {
     update(o, t, l, kick, dt) {
       const oc = Math.min(1, Math.max(0, o)); if (was !== null && kick > was) shared.uKickT.value = t; was = kick;
       door.set(o); shared.uTime.value = T.uTime.value = t; shared.uOpen.value = oc; shared.uOpenA.value = o * OPEN_ANGLE; portal.u.uOpen.value = oc; portal.u.uKickT.value = shared.uKickT.value; portal.u.uGain.value = .60 + oc * .14;
-      spill.intensity = oc * 9; const m = reduce ? 0 : 1, v = st8.view; portal.u.uYaw.value = Math.atan2(DOOR.x - v.pos[0], v.pos[2]) - .18; look.lerp(l, .045);
+      spill.intensity = oc * 9 * THREE.MathUtils.smoothstep(o, .35, .95); const m = reduce ? 0 : 1, v = st8.view; portal.u.uYaw.value = Math.atan2(DOOR.x - v.pos[0], v.pos[2]) - .18; look.lerp(l, .045);
       camera.position.set(v.pos[0] + look.x * .75 * m + Math.sin(t * .09) * .07 * m, v.pos[1] - look.y * .32 * m + Math.sin(t * .13) * .025 * m, v.pos[2] - oc * .25); camera.lookAt(...v.aim); camera.updateMatrixWorld();
       post.shaft.box = screenBox(portal.mesh.parent, W, H, camera); post.shaft.k = oc * .15; post.film.uFlash.value = kick * .10;
       post.render(scene, camera, t); st8.tick(dt);

@@ -182,7 +182,7 @@ export async function mount(canvas) {
     update(o, t, l, kick, dt) {
       const oc = Math.min(1, Math.max(0, o)); if (was !== null && kick > was) shared.uKickT.value = t; was = kick;
       door.set(o); shared.uTime.value = T.uTime.value = t; shared.uOpen.value = oc; portal.u.uOpen.value = oc; portal.u.uKickT.value = shared.uKickT.value; portal.u.uGain.value = 1.1 + oc * .35;
-      spill.intensity = oc * 7; sun.intensity = 4.6 - oc * .9; post.film.uGrade.value.set(1 - oc * .05, 1 - oc * .06, 1 + oc * .03);
+      spill.intensity = oc * 7 * THREE.MathUtils.smoothstep(o, .35, .95); sun.intensity = 4.6 - oc * .9; post.film.uGrade.value.set(1 - oc * .05, 1 - oc * .06, 1 + oc * .03);
       for (let i = 0; i < 7; i++) { const a = t * .10 + i * .31, r = 9 + i * .8; M.compose(V3(-2 + Math.cos(a) * r * 1.5 + i * .5, 13 + Math.sin(a * 2 + i) * 1.0 + i * .4, -34 + Math.sin(a) * r), q1.setFromEuler(E.set(0, -a, .3)), V3(1, 1, 1)); birds.setMatrixAt(i, M); } birds.instanceMatrix.needsUpdate = true;
       const m = reduce ? 0 : 1, v = st.view; portal.u.uYaw.value = Math.atan2(DOOR.x - v.pos[0], v.pos[2]) + .01;
       renderer.shadowMap.needsUpdate = Math.abs(o - lastO) > 1e-4 || frameN++ % 3 === 0; lastO = o;   // las sombras del viento no necesitan ir a cada fotograma look.lerp(l, .045);

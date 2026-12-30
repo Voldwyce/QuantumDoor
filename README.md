@@ -30,6 +30,8 @@ Everything runs in real time on three.js and WebGL 2. There are no downloaded mo
 - The galaxy disc is tilted, given thickness with stacked layers and spun slowly.
 - When the door opens, sunlight from the other side comes through. Each pixel of rock and water traces back to the doorway, so the light patch follows the door as it swings, with a soft edge that widens with distance.
 
+<img src="./docs/ruinas.webp" width="960" alt="The same door in a flooded cloister, in daylight; it opens onto the galaxy" />
+
 **Ruinas.** A sunken cloister on a summer afternoon.
 - The clouds are volumetric. `tools/clouds.c` grows each one as a tree of spheres, erodes it with Perlin-Worley noise and lights it with multiple scattering.
 - The arches are built voussoir by voussoir and the columns drum by drum. A shader chips the edges, stains the stone and grows moss where it would hold water.
