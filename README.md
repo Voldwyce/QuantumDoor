@@ -4,39 +4,45 @@
 
 **[Open the app](https://voldwyce.github.io/QuantumDoor/)**
 
-<img src="./screenshot.png" width="900" alt="Quantum Door, Galaxia scene: the door open in a glowing pool under a spiral galaxy" />
+<img src="./docs/galaxia.webp" width="960" alt="The door opens in the middle of a glowing pool under a spiral galaxy; behind it there is a summer afternoon" />
+
+Until you look, the door is open and closed at the same time. So when you come in it hesitates for a moment, and then settles on whatever you last wrote down.
 
 ## What it does
 
 - Tap the door, the button or press Space to log that you closed or opened it.
-- It tells you the state and how long ago it changed: *"Cerrada · hace 2 h 14 min, hoy 08:31"*.
+- It tells you the state and how long ago it changed: *"Cerrada, hace 2 h 14 min, hoy 08:31"*.
 - Keeps the last 30 changes in a history panel.
 - Locks for 3 seconds after each change, so a pocket tap does not undo it.
-- Installs to the home screen and works offline (manifest + service worker).
+- Installs to the home screen and works offline.
 - Nothing leaves the device: state lives in `localStorage` and syncs between open tabs.
 
-## Scenes
+## The scenes
 
-Three scenes you can switch from the header (the choice is remembered). Every one is built in code with three.js, with no models or image textures.
+It is the same door in two worlds, and **each one opens onto the other**. Closed, you can already see through its little window. There is also a quieter third scene.
 
-<img src="./docs/skins.png" width="900" alt="The three scenes, closed and open: Galaxia, Ruinas and Habitación" />
+<img src="./docs/skins.webp" width="960" alt="Galaxia, Ruinas and Habitación, each with the door closed and open" />
 
-**Galaxia.** Glowing pools on terraces of dark rock under a huge spiral galaxy.
-- The sky is one shader: a tilted spiral with warped arms, dust lanes and a slow spin, plus nebula veils, twinkling stars and four-point flares.
-- The terrain is a terraced heightfield. The water reflects in real time, and its edge glows wherever it meets the rock, read from a height map of the terrain.
-- Ripples run out from the base of the door, and a stronger wave goes out each time you toggle it.
-- Through the open door there is another space, rendered from the viewer's own angle so it has real depth, with sparks drifting out of it.
+Everything runs in real time on three.js and WebGL 2. There are no downloaded models or photos: geometry is built in code, and the few textures are rendered by the programs in [`tools/`](./tools).
 
-**Ruinas.** A summer afternoon in shallow water between mossy stone ruins.
-- The cumulus clouds are drawn in two-tone anime shading, and the mountains fade into the haze.
-- The walls are stacked from instanced blocks that crumble towards the top. Sixteen thousand grass blades move in the wind.
-- The door's peeling green paint is generated on a canvas. Its broken window already shows another sky.
-- Opening it reveals a dusk with the Milky Way and a calm sea. Its pink light lands on the water and tints the whole scene towards evening.
+**Galaxia.** An amphitheatre of bioluminescent pools under a spiral galaxy.
+- The pools are warped Voronoi cells, each with its own water level, rim and depth. The function is baked to a texture on the GPU, and the terrain mesh, the water and the plants all read from it.
+- The galaxy disc is tilted, given thickness with stacked layers and spun slowly.
+- When the door opens, sunlight from the other side comes through. Each pixel of rock and water traces back to the doorway, so the light patch follows the door as it swings, with a soft edge that widens with distance.
 
-**Habitación.** An interior door in a plaster wall, with the light in the room behind it.
-- When the door opens, a warm spotlight casts its shadow across the floor and dust drifts in the beam.
+**Ruinas.** A sunken cloister on a summer afternoon.
+- The clouds are volumetric. `tools/clouds.c` grows each one as a tree of spheres, erodes it with Perlin-Worley noise and lights it with multiple scattering.
+- The arches are built voussoir by voussoir and the columns drum by drum. A shader chips the edges, stains the stone and grows moss where it would hold water.
+- 46,000 blades of grass, ivy and two trees share one wind field. Opening the door sends a gust through all of it.
+- The water is clear: flagstones and caustics below, a planar reflection above, blended by viewing angle.
 
-All three share the same state logic, the damped spring that swings the door, and a post-processing stack (bloom, film grain, vignette and a touch of chromatic aberration). On phones the camera reframes so the door sits above the text.
+**Habitación.** A dark hallway with an oxblood door. Sun comes in through a window in the room behind, crosses the doorway and falls on the herringbone floor.
+
+### The renderer
+
+`scenes/engine.js` is a small HDR pipeline written for this project: 4x MSAA, ambient occlusion from depth, height fog, mip-chain bloom, light shafts from the doorway, ACES tone mapping and film grain. If the frame rate drops, it lowers the resolution first and then rebuilds the scene with less geometry.
+
+The portals are not videos or cameras. Each pixel of the doorway casts a ray into the other world's sky, water and grass, so the view shifts as you move.
 
 ## Run it locally
 
@@ -46,12 +52,23 @@ cd QuantumDoor
 python -m http.server 8000   # then open http://localhost:8000
 ```
 
-No build step: three.js loads from a CDN through an import map.
+There is no build step. Three.js loads from a CDN through an import map.
 
-| File | What it does |
+| Path | What it does |
 |---|---|
-| `index.html` | Layout, history panel, import map |
-| `main.js` | State, history, scene switching and the door spring |
-| `scenes/` | `galaxia.js`, `ruinas.js`, `habitacion.js` and the shared `lib.js` (water, door, sparks, post-processing) |
-| `style.css` | Typography, layout and the cooldown bar |
-| `sw.js`, `manifest.webmanifest` | Offline cache and install as an app |
+| `main.js` | State, history, scene switching and the door's spring |
+| `scenes/engine.js` | Render pipeline, GPU-baked terrain, adaptive quality |
+| `scenes/worlds.js` | The two skies, shared by the scenes and the portals |
+| `scenes/door.js` | The door, its peeling paint, the portals and the light through them |
+| `scenes/water.js` | Reflective water with ripples |
+| `scenes/galaxia.js`, `ruinas.js`, `habitacion.js` | The scenes |
+| `tools/` | Offline renderers for the clouds, the galaxy and the tileable materials |
+
+To rebuild the textures:
+
+```bash
+gcc -O3 -march=native -ffast-math -fopenmp tools/clouds.c -lm -o clouds
+./clouds clouds.rgba 3072 1024 && python tools/pack_clouds.py clouds.rgba assets/clouds.webp
+python tools/galaxy.py galaxy.png 2048      # then convert to assets/galaxy.webp
+python tools/materials.py assets
+```

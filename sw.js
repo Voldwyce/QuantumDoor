@@ -1,16 +1,15 @@
-// Caché sencilla para que Quantum Door abra sin conexión una vez visitada.
-const CACHE = 'qdoor-v4';
-const CORE = ['./', 'index.html', 'style.css', 'main.js', 'scenes/lib.js', 'scenes/galaxia.js', 'scenes/ruinas.js', 'scenes/habitacion.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+// Quantum Door sin conexión: el código se pide a la red y cae a la caché; las texturas y librerías, al revés.
+const CACHE = 'qdoor-v5';
+const CORE = ['./', 'index.html', 'style.css', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+  ...['engine', 'worlds', 'door', 'water', 'galaxia', 'ruinas', 'habitacion'].map((f) => `scenes/${f}.js`),
+  ...['clouds', 'galaxy', 'nebula', 'noise', 'rock', 'stone', 'wood'].map((f) => `assets/${f}.webp`)];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+const put = (req, res) => { if (res.ok && (res.type === 'basic' || res.type === 'cors')) { const c = res.clone(); caches.open(CACHE).then((k) => k.put(req, c)); } return res; };
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then((hit) => {
-    const net = fetch(e.request).then((res) => {
-      if (res.ok && (res.type === 'basic' || res.type === 'cors')) caches.open(CACHE).then((c) => c.put(e.request, res.clone()));
-      return res;
-    }).catch(() => hit);
-    return hit || net;
-  }));
+  const { request: r } = e; if (r.method !== 'GET' || !r.url.startsWith('http')) return;
+  const u = new URL(r.url), fixed = u.origin !== location.origin || /\/(assets|icons)\//.test(u.pathname);
+  const find = () => caches.match(r, { ignoreSearch: u.origin === location.origin });
+  e.respondWith(fixed ? find().then((h) => h || fetch(r).then((x) => put(r, x))) : fetch(r).then((x) => put(r, x)).catch(find));
 });

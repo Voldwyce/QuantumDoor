@@ -12,7 +12,7 @@
 html, body { height: 100%; background: var(--bg); color: var(--ink); }
 body { overflow: hidden; font: 400 13px/1.5 var(--mono); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 
-.scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+.scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .veil { position: fixed; inset: 0; background: var(--bg); z-index: 40; transition: opacity 1.6s cubic-bezier(.2,.7,.2,1); pointer-events: none; }
 .veil.off { opacity: 0; }
 
@@ -71,22 +71,27 @@ body.closed .dot { color: var(--ink); }
 #historyList time { color: var(--mute); }
 .note { margin-top: auto; color: var(--mute); font-size: 11px; line-height: 1.7; }
 
-/* cada escena ajusta acento, contraste y una sombra suave detrás del texto */
-body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity 1s; }
-body[data-skin="galaxia"] { --accent: #8ff4ff; --mute: #9d93b8; --line: rgba(220, 210, 255, .18); }
-body[data-skin="galaxia"]::before { opacity: 1; background: radial-gradient(120% 90% at 0% 100%, rgba(10, 5, 25, .55), transparent 60%); }
+/* cada escena ajusta acento y contraste; un velo muy suave asegura que cabecera y texto se lean sobre cualquier cielo */
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(75% 80% at 0% 100%, rgb(var(--veil) / .62), rgb(var(--veil) / .30) 45%, transparent 75%), linear-gradient(to bottom, rgb(var(--veil) / .55), transparent 17%), linear-gradient(to top, rgb(var(--veil) / .45), transparent 14%); }
+body { --veil: 16 13 11; --shade: 0 1px 14px rgb(var(--veil) / .55); }
+.mast, .foot, .readout { text-shadow: var(--shade); }
+body[data-skin="galaxia"] { --accent: #8ff4ff; --mute: #c3b9dc; --line: rgba(220, 210, 255, .30); --veil: 9 4 24; }
 body[data-skin="galaxia"] .log { background: #120c22; }
-body[data-skin="ruinas"] { --accent: #ffd48a; --mute: #d9e4f0; --line: rgba(255, 255, 255, .3); }
-body[data-skin="ruinas"]::before { opacity: 1; background: radial-gradient(90% 70% at 0% 100%, rgba(12, 34, 66, .5), transparent 65%); }
-body[data-skin="ruinas"] #status, body[data-skin="ruinas"] .since, body[data-skin="ruinas"] .act { text-shadow: 0 2px 24px rgba(10, 25, 50, .45); }
-body[data-skin="ruinas"] .log { background: #13243c; }
+body[data-skin="ruinas"] { --accent: #ffd48a; --mute: #dfe8f0; --line: rgba(255, 255, 255, .42); --veil: 9 26 46; }
+body[data-skin="ruinas"] .log { background: #10233a; }
+/* al entrar, la palabra duda igual que la puerta */
+body.settling #status { animation: doubt 1.5s steps(1, end); }
+body.settling .since, body.settling .act { animation: fadein 1.9s; }
+@keyframes doubt { 0%, 22%, 41%, 58%, 74% { font-style: italic; opacity: .55; filter: blur(3px); } 11%, 32%, 50%, 66%, 82% { font-style: normal; opacity: .75; filter: blur(1.5px); } }
+@keyframes fadein { 0%, 65% { opacity: 0; } }
+body.flat { background: radial-gradient(90% 90% at 80% 30%, #3b2a5c, #141210 70%); }
 @media (max-width: 720px) {
   .skins::before { display: none; }
   .right { gap: 14px; }
   .index { display: none; }
   .readout { bottom: 64px; }
-  body::after { content: ''; position: fixed; inset: auto 0 0 0; height: 46vh; pointer-events: none; z-index: 1;
-    background: linear-gradient(to top, rgba(20,18,16,.92) 30%, rgba(20,18,16,0)); }
+  body::before { background: linear-gradient(to bottom, rgb(var(--veil) / .60), transparent 14%), linear-gradient(to top, rgb(var(--veil) / .90) 8%, rgb(var(--veil) / .62) 26%, transparent 48%); }
   .hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
