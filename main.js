@@ -84,6 +84,7 @@ render();
 const SKINS = [
   { id: 'galaxia', name: 'Galaxia' },
   { id: 'ruinas', name: 'Ruinas' },
+  { id: 'dunas', name: 'Dunas' },
   { id: 'habitacion', name: 'Habitación' },
 ];
 const SKIN_KEY = 'quantumdoor_skin';

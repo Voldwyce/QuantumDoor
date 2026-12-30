@@ -74,12 +74,61 @@ export const NIGHT = /* glsl */`
   }
 `;
 
+/* ---------------------------------------------------------------- atardecer: luna enorme sobre la bruma del desierto */
+export const LOW_SUN = new THREE.Vector3(-0.90, 0.235, 0.20).normalize();
+export const DUSK = /* glsl */`
+  uniform float uTime;
+  const vec3 MD = vec3(-.0400, .2350, -.9712);
+  vec3 duskSky(vec3 d, float detail){
+    float y = max(d.y, 0.); vec3 S = vec3(${LOW_SUN.x.toFixed(4)}, ${LOW_SUN.y.toFixed(4)}, ${LOW_SUN.z.toFixed(4)}); float sd = dot(normalize(vec3(d.x, d.y * .6, d.z)), S) * .5 + .5;
+    vec3 c = mix(vec3(1.35, .58, .25), vec3(.80, .38, .37), smoothstep(.0, .13, y)); c = mix(c, vec3(.30, .25, .43), smoothstep(.08, .32, y)); c = mix(c, vec3(.055, .105, .25), smoothstep(.22, .72, y));
+    c *= .74 + .62 * sd * sd; c += vec3(1.5, .72, .28) * pow(max(sd, 0.), 14.) * .8;
+    // luna: esfera de verdad, con mares y cráteres, comida por la bruma cerca del horizonte
+    vec3 u = normalize(cross(vec3(0, 1, 0), MD)), v = cross(MD, u); u = -u; vec2 q = vec2(dot(d, u), dot(d, v)) / .215; float r = length(q), fr = step(0., dot(d, MD));
+    if (fr > 0. && r < 1.02) { float z = sqrt(max(1. - r * r, 0.)); vec3 n = vec3(q, z); vec2 m = vec2(atan(q.x, z) * .32 + .2, asin(clamp(q.y, -1., 1.)) * .32); vec3 k = texture2D(tNoise, m).rgb, k2 = texture2D(tNoise, m * 2.7 + .3).rgb, k3 = texture2D(tNoise, m * 7.).rgb;
+      // cráteres por relieve: la diferencia de altura hacia la luz ilumina un borde y oscurece el otro
+      float mare = smoothstep(.40, .68, k.r * .72 + k2.r * .28), bp = 0.; for (int i = 0; i < 4; i++) { float f = float(i), sc = .55 + f * f * .75 + f * .5; vec2 cu = m * sc + f * .37, o = vec2(-.012, .003); float keep = smoothstep(.42, .60, textureLod(tNoise, cu * .37 + .2, 2.).g); float h0 = smoothstep(.0, .34, textureLod(tNoise, cu, 1.).b), h1 = smoothstep(.0, .34, textureLod(tNoise, cu + o, 1.).b); bp += (h1 - h0) * keep * (1.1 - f * .16); }
+      bp += (texture2D(tNoise, m * 1.6 + vec2(-.006, .002)).r - texture2D(tNoise, m * 1.6).r) * 1.6; float lit = smoothstep(-.10, .80, dot(n, normalize(vec3(-.78, .18, .55))) - bp * .55);
+      vec3 mc = mix(vec3(1.04, .91, .80), vec3(.56, .49, .51), mare) * (.80 + .22 * k3.g) * lit * (1. - bp * .5); float a = smoothstep(1.0, .985, r); c = mix(c + vec3(1., .72, .55) * .05, c * .90 + mc * .84, a * smoothstep(-.02, .16, y) * smoothstep(-.02, .22, lit)); }
+    else if (fr > 0.) c += vec3(1., .72, .55) * exp(-(r - 1.) * 5.) * .05;
+    // cirros peinados por el viento, encendidos por abajo
+    if (d.y > .02) { vec2 p = d.xz / (d.y + .10); p = mat2(.94, .34, -.34, .94) * p; float w = texture2D(tNoise, p * .035).r, a = texture2D(tNoise, vec2(p.x * .030 + w * .12 + uTime * .0006, p.y * .15 + w * .18)).r * .6 + texture2D(tNoise, vec2(p.x * .08 + w * .2, p.y * .46)).g * .4;
+      float m = smoothstep(.50, .84, a) * smoothstep(.34, .62, w + .1) * smoothstep(.03, .16, d.y) * smoothstep(1., .45, d.y); c = mix(c, mix(vec3(1.55, .72, .42), vec3(.95, .50, .52), smoothstep(.1, .5, y)) * (.7 + .6 * sd), m * .72); }
+    if (detail > 0.) { vec2 s = vec2(atan(d.x, -d.z), d.y) * 70.; vec2 f = fract(s) - .5, h = hash2(floor(s)); c += vec3(.9, .92, 1.) * smoothstep(.055, 0., length(f - (h - .5) * .7)) * step(h.x, .16) * smoothstep(.34, .62, y) * h.y * (1. - step(r, 1.) * fr); }
+    return c;
+  }
+`;
+
+/* ---------------------------------------------------------------- mar: rayos de sol, arena con cáusticas, bancos de peces y una ballena que pasa */
+export const SEA = /* glsl */`
+  uniform float uTime;
+  float cst(vec2 p){ float a = textureLod(tNoise, p * .23 + uTime * .016, 0.).b, b = textureLod(tNoise, p * .29 - uTime * .013 + .4, 0.).b; return pow(clamp(1. - abs(a - b) * 2.6, 0., 1.), 5.); }
+  float fishS(vec2 p, float w){ p.y += sin(p.x * 7. - w) * .06 * (.3 - p.x); float b = length(p * vec2(1., 2.9)) - .36; float tx = -p.x - .30; float t = max(max(abs(p.y) - tx * .85, tx - .24), -tx); return min(b, t); }
+  float ell(vec2 p, vec2 r){ return (length(p / r) - 1.) * min(r.x, r.y); }
+  float whale(vec2 p){ p.y -= sin(p.x * .42 - uTime * .7) * .18 * smoothstep(1., -5., p.x); float b = min(ell(p - vec2(.8, 0.), vec2(2.7, .92)), ell(p - vec2(-1.6, .06), vec2(3.2, .46)));
+    vec2 q = p - vec2(-4.6, .12); float tl = max(abs(q.y + abs(q.x + .25) * .0) - .06 - max(-q.x + .1, 0.) * .55, max(-q.x - .85, q.x - .15)); vec2 f = p - vec2(1.0, -.95); f = mat2(.86, .5, -.5, .86) * f; return min(min(b, tl), ell(f, vec2(.95, .20))); }
+  vec3 seaWater(vec3 d){ float u = d.y * .5 + .5; vec3 c = mix(vec3(.004, .070, .130), vec3(.020, .300, .400), smoothstep(.32, .60, u)); return mix(c, vec3(.20, .78, .82), smoothstep(.56, .84, u)); }
+  vec3 world(vec3 ro, vec3 rd){
+    vec3 bg = seaWater(rd), c = bg;
+    if (rd.y > .02) { float t = 5.2 / rd.y; vec2 p = rd.xz * t; float s = cst(p * .55) + cst(p * .22 + 3.) * .6; c += vec3(.62, 1., .95) * s * exp(-t * .075) * 1.5; }                       // la superficie, desde abajo
+    if (rd.y < -.01) { float t = 2.1 / -rd.y; vec2 p = ro.xz + rd.xz * t; vec3 n = nz(p * .06), n2 = nz(p * .33); vec3 s = mix(vec3(.24, .42, .36), vec3(.50, .64, .50), n.r) * (.75 + .4 * n2.g); s = mix(s, vec3(.05, .16, .15), smoothstep(.56, .74, n.g * .7 + n2.r * .3)); s *= .55 + 1.6 * cst(p * .8); c = mix(bg, s * vec3(.55, .95, 1.), exp(-t * .085)); }
+    float ra = 0.; for (int i = 0; i < 3; i++) { float f = float(i), a = (rd.x / (rd.y + 1.55)) * (5. + f * 3.7) + f * 9.; ra += pow(textureLod(tNoise, vec2(a * .055 + uTime * .006 * (1. + f), .3 + f * .21), 0.).r, 3.); } c += vec3(.36, .92, .88) * ra * .34 * smoothstep(-.45, .55, rd.y);
+    { float t = 15. / max(-rd.z, .2); vec2 p = (ro.xy + rd.xy * t) - vec2(mod(uTime * .42 + 13., 34.) - 9., 4.3 + sin(uTime * .16) * .5); c = mix(c, bg * .40, smoothstep(.07, -.07, whale(p)) * .82); }
+    for (int k = 2; k >= 0; k--) { float f = float(k), z = 4.2 + f * 3.0, t = z / max(-rd.z, .2); vec2 p = ro.xy + rd.xy * t; p.y -= 1.3 + f * .8 + sin(uTime * .25 + f * 2.) * .25; p.x = p.x * (k == 1 ? -1. : 1.) - uTime * (.42 + f * .16); vec2 g = p * (1.55 - f * .12), id = floor(g), q = fract(g) - .5, h = hash2(id + f * 31.);
+      float in_ = smoothstep(1.35, .75, abs(p.y + sin(p.x * .4 + f) * .5)) * step(h.x, .60); if (in_ > .1) { q -= (h - .5) * .38; float m = smoothstep(.05, -.03, fishS(q / (.30 + .18 * h.y), uTime * 9. + h.x * 20.)); vec3 fc = mix(vec3(.05, .16, .22), vec3(.78, .36, .10), step(.5, h.y)) * (.45 + .8 * smoothstep(-.10, .10, q.y)); c = mix(c, mix(fc, bg, .28 + f * .22), m); } }
+    vec2 mp = vec2(atan(rd.x, -rd.z), rd.y) * 34. + vec2(uTime * .05, -uTime * .09), mf = fract(mp) - .5, mh = hash2(floor(mp)); c += vec3(.6, 1., .95) * smoothstep(.10, 0., length(mf - (mh - .5) * .7)) * step(mh.x, .30) * .35;
+    return c * 1.25;
+  }
+`;
+
+const KINDS = { summer: [SUMMER, 'summerSky(d, 1.)'], night: [NIGHT, 'nightSky(d, 1.)'], dusk: [DUSK, 'duskSky(d, 1.)'] };
+
 export function skyMesh(kind, uniforms) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms,
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 vD; ${NOISE} ${kind === 'summer' ? SUMMER : NIGHT}
-      void main(){ vec3 d = normalize(vD); gl_FragColor = vec4(${kind === 'summer' ? 'summerSky(d, 1.)' : 'nightSky(d, 1.)'}, 1.); }`,
+    fragmentShader: `varying vec3 vD; ${NOISE} ${KINDS[kind][0]}
+      void main(){ vec3 d = normalize(vD); gl_FragColor = vec4(${KINDS[kind][1]}, 1.); }`,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), m); mesh.frustumCulled = false; mesh.renderOrder = -10; mesh.layers.enableAll();
   return mesh;

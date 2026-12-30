@@ -1,7 +1,7 @@
 // Quantum Door sin conexión: el código se pide a la red y cae a la caché; las texturas y librerías, al revés.
-const CACHE = 'qdoor-v5';
+const CACHE = 'qdoor-v6';
 const CORE = ['./', 'index.html', 'style.css', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
-  ...['engine', 'worlds', 'door', 'water', 'galaxia', 'ruinas', 'habitacion'].map((f) => `scenes/${f}.js`),
+  ...['engine', 'worlds', 'door', 'water', 'galaxia', 'ruinas', 'dunas', 'habitacion'].map((f) => `scenes/${f}.js`),
   ...['clouds', 'galaxy', 'nebula', 'noise', 'rock', 'stone', 'wood'].map((f) => `assets/${f}.webp`)];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(

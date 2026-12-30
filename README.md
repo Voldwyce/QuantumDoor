@@ -19,9 +19,9 @@ Until you look, the door is open and closed at the same time. So when you come i
 
 ## The scenes
 
-It is the same door in two worlds, and **each one opens onto the other**. Closed, you can already see through its little window. There is also a quieter third scene.
+The door never opens onto what is behind it. Galaxia and Ruinas **open onto each other**, and the one in the desert opens onto the sea. Even closed, you can see the other side through its little window. There is also a quieter fourth scene.
 
-<img src="./docs/skins.webp" width="960" alt="Galaxia, Ruinas and Habitación, each with the door closed and open" />
+<img src="./docs/skins.webp" width="960" alt="Galaxia, Ruinas, Dunas and Habitación, each with the door closed and open" />
 
 Everything runs in real time on three.js and WebGL 2. There are no downloaded models or photos: geometry is built in code, and the few textures are rendered by the programs in [`tools/`](./tools).
 
@@ -38,7 +38,15 @@ Everything runs in real time on three.js and WebGL 2. There are no downloaded mo
 - 46,000 blades of grass, ivy and two trees share one wind field. Opening the door sends a gust through all of it.
 - The water is clear: flagstones and caustics below, a planar reflection above, blended by viewing angle.
 
-**Habitación.** A dark hallway with an oxblood door. Sun comes in through a window in the room behind, crosses the doorway and falls on the herringbone floor.
+<img src="./docs/dunas.webp" width="960" alt="A door in the desert at dusk opens onto the bottom of the sea; bubbles and fish drift out of it" />
+
+**Dunas.** The last light in the desert, a huge moon, and your own footprints leading to the door. Behind it is the bottom of the sea.
+- Dune-on-dune shadows are marched once over the baked height field, because the sun does not move.
+- Wind ripples, footprints and the glint of single grains are computed per pixel, so they stay sharp up close.
+- The water stays in, but its light does not: moving caustics fall on the sand through the doorway.
+- Bubbles drift out. If you leave the door open, the fish follow, and they hurry back when you close it.
+
+**Habitación.** A dark hallway with an oxblood door. Sun comes in through the windows of the room behind, crosses the doorway and falls on the herringbone floor.
 
 ### The renderer
 
@@ -60,10 +68,10 @@ There is no build step. Three.js loads from a CDN through an import map.
 |---|---|
 | `main.js` | State, history, scene switching and the door's spring |
 | `scenes/engine.js` | Render pipeline, GPU-baked terrain, adaptive quality |
-| `scenes/worlds.js` | The two skies, shared by the scenes and the portals |
+| `scenes/worlds.js` | The skies and the sea, shared by the scenes and the portals |
 | `scenes/door.js` | The door, its peeling paint, the portals and the light through them |
 | `scenes/water.js` | Reflective water with ripples |
-| `scenes/galaxia.js`, `ruinas.js`, `habitacion.js` | The scenes |
+| `scenes/galaxia.js`, `ruinas.js`, `dunas.js`, `habitacion.js` | The scenes |
 | `tools/` | Offline renderers for the clouds, the galaxy and the tileable materials |
 
 To rebuild the textures:

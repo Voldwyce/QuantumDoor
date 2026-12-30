@@ -80,6 +80,8 @@ body[data-skin="galaxia"] { --accent: #8ff4ff; --mute: #c3b9dc; --line: rgba(220
 body[data-skin="galaxia"] .log { background: #120c22; }
 body[data-skin="ruinas"] { --accent: #ffd48a; --mute: #dfe8f0; --line: rgba(255, 255, 255, .42); --veil: 9 26 46; }
 body[data-skin="ruinas"] .log { background: #10233a; }
+body[data-skin="dunas"] { --accent: #8ff0ea; --mute: #f0d9cb; --line: rgba(255, 236, 220, .40); --veil: 44 16 14; }
+body[data-skin="dunas"] .log { background: #2a1512; }
 /* al entrar, la palabra duda igual que la puerta */
 body.settling #status { animation: doubt 1.5s steps(1, end); }
 body.settling .since, body.settling .act { animation: fadein 1.9s; }
@@ -88,7 +90,8 @@ body.settling .since, body.settling .act { animation: fadein 1.9s; }
 body.flat { background: radial-gradient(90% 90% at 80% 30%, #3b2a5c, #141210 70%); }
 @media (max-width: 720px) {
   .skins::before { display: none; }
-  .right { gap: 14px; }
+  .right { position: fixed; top: calc(max(22px, env(safe-area-inset-top)) + 34px); left: clamp(20px, 4vw, 56px); right: clamp(20px, 4vw, 56px); }
+  .skins { justify-content: space-between; width: 100%; gap: 8px; }
   .index { display: none; }
   .readout { bottom: 64px; }
   body::before { background: linear-gradient(to bottom, rgb(var(--veil) / .60), transparent 14%), linear-gradient(to top, rgb(var(--veil) / .90) 8%, rgb(var(--veil) / .62) 26%, transparent 48%); }
