@@ -30,7 +30,7 @@
 
   <header class="mast">
     <p class="mark"><em>Quantum</em> Door</p>
-    <div class="right"><nav class="skins" id="skins" aria-label="Escena"></nav><p class="index">Nº <span id="count">000</span></p></div>
+    <div class="right"><button id="galleryBtn" class="scenes" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="gallery" title="Elegir escenario (G)"><span class="lbl">Escenario</span><b id="sceneName">Galaxia</b><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 1h3v12H1zM7.5 1h3v12h-3zM14 1h3v12h-3z" /></svg></button><p class="index">Nº <span id="count">000</span></p></div>
   </header>
 
   <section class="readout" aria-live="polite">
@@ -47,6 +47,11 @@
     <button id="historyBtn" class="link" aria-controls="history" aria-expanded="false">Historial</button>
     <span class="hint">Clic en la puerta · <kbd>Espacio</kbd></span>
   </nav>
+
+  <section id="gallery" class="gallery" role="dialog" aria-modal="true" aria-label="Elegir escenario" hidden>
+    <header><p>¿Qué puerta?</p><button id="galleryClose" class="link" type="button">Cerrar</button></header>
+    <ul id="galleryList"></ul>
+  </section>
 
   <aside id="history" class="log" hidden>
     <header><p>Historial</p><button id="closeHistory" class="link" aria-label="Cerrar historial">Cerrar</button></header>

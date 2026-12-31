@@ -73,7 +73,7 @@ el.open.addEventListener('click', () => showLog(el.log.hidden));
 el.close.addEventListener('click', () => showLog(false));
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') showLog(false);
-  if (e.code === 'Space' && document.activeElement === document.body) { e.preventDefault(); toggle(); }
+  if (e.code === 'Space' && !galOpen && document.activeElement === document.body) { e.preventDefault(); toggle(); }
 });
 addEventListener('storage', (e) => { if (e.key === KEY) { Object.assign(state, load()); render(); } });
 setInterval(render, 30000);
@@ -82,19 +82,44 @@ render();
 
 /* ================================================================ escenas */
 const SKINS = [
-  { id: 'galaxia', name: 'Galaxia' },
-  { id: 'ruinas', name: 'Ruinas' },
-  { id: 'dunas', name: 'Dunas' },
-  { id: 'habitacion', name: 'Habitación' },
+  { id: 'galaxia', name: 'Galaxia', to: 'Al otro lado, una tarde de verano' },
+  { id: 'ruinas', name: 'Ruinas', to: 'Al otro lado, una galaxia' },
+  { id: 'dunas', name: 'Dunas', to: 'Al otro lado, el fondo del mar' },
+  { id: 'mar', name: 'Mar', to: 'Al otro lado, el desierto' },
+  { id: 'habitacion', name: 'Habitación', to: 'Al otro lado, un cuarto con sol' },
 ];
 const SKIN_KEY = 'quantumdoor_skin';
 let skinId = new URLSearchParams(location.search).get('skin');
 if (!SKINS.some((s) => s.id === skinId)) { try { skinId = localStorage.getItem(SKIN_KEY); } catch (e) { skinId = null; } }
 if (!SKINS.some((s) => s.id === skinId)) skinId = SKINS[0].id;
 
-const skinNav = $('skins');
-skinNav.innerHTML = SKINS.map((s) => `<button type="button" data-skin="${s.id}">${s.name}</button>`).join('');
-skinNav.addEventListener('click', (e) => { const b = e.target.closest('button[data-skin]'); if (b) useSkin(b.dataset.skin); });
+/* ---------------------------------------------------------------- galería: una puerta por panel; al acercarse se abre */
+const gal = $('gallery'), galBtn = $('galleryBtn'), galList = $('galleryList');
+galList.innerHTML = SKINS.map((k, i) => `<li><button type="button" data-skin="${k.id}" style="--i:${i}">
+  <span class="shots"><img data-src="assets/gallery/${k.id}-cerrada.webp" alt="" /><img class="on" data-src="assets/gallery/${k.id}-abierta.webp" alt="" /></span>
+  <span class="cap"><small>${String(i + 1).padStart(2, '0')}</small><strong>${k.name}</strong><em>${k.to}</em></span></button></li>`).join('');
+const galItems = [...galList.querySelectorAll('button')];
+let galOpen = false, galTimer = 0, galAt = 0;
+function gallery(v) {
+  if (v === galOpen) return;
+  galOpen = v; galAt = performance.now(); clearTimeout(galTimer); galBtn.setAttribute('aria-expanded', String(v));
+  if (v) {
+    galList.querySelectorAll('img[data-src]').forEach((i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
+    gal.hidden = false; void gal.offsetWidth; gal.classList.add('in'); showLog(false);
+    (galItems.find((b) => b.dataset.skin === skinId) || galItems[0]).focus({ preventScroll: true });
+  } else { gal.classList.remove('in'); galTimer = setTimeout(() => { gal.hidden = true; }, 500); galBtn.focus({ preventScroll: true }); galBtn.blur(); }
+}
+galBtn.addEventListener('click', () => gallery(!galOpen));
+$('galleryClose').addEventListener('click', () => gallery(false));
+galList.addEventListener('click', (e) => { const b = e.target.closest('button[data-skin]'); if (b) { useSkin(b.dataset.skin); gallery(false); } });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && galOpen) return gallery(false);
+  if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey) return gallery(!galOpen);
+  if (!galOpen) return;
+  const i = galItems.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (d) { e.preventDefault(); galItems[(i + d + galItems.length) % galItems.length].focus(); }
+  if (e.key === 'Tab') { const all = [$('galleryClose'), ...galItems], k = all.indexOf(document.activeElement); e.preventDefault(); all[(k + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus(); }
+});
 
 let view = null, canvas = null, loading = null, ready = false;
 const STILL = new URLSearchParams(location.search).has('still');       // fotograma fijo para capturas
@@ -105,7 +130,8 @@ async function useSkin(id, first = false, force = false) {
   if (!first && !force && id === skinId && view) return;
   skinId = id;
   try { localStorage.setItem(SKIN_KEY, id); } catch (e) { /* modo privado */ }
-  for (const b of skinNav.children) b.setAttribute('aria-pressed', String(b.dataset.skin === id));
+  $('sceneName').textContent = SKINS.find((k) => k.id === id).name;
+  for (const b of galItems) b.setAttribute('aria-current', String(b.dataset.skin === id));
   const job = (loading = Symbol(id));
   el.veil.classList.remove('off');
   if (!first) await new Promise((r) => setTimeout(r, 420));
@@ -156,7 +182,7 @@ function loop(now) {
     if (open < 0) { open = 0; vel = Math.abs(vel) < 0.12 ? 0 : -vel * 0.16; }
   }
   kick = Math.max(0, kick - dt * 1.6);
-  if (!document.hidden) view?.update(Math.min(1.06, open), t, lookV, kick, real);
+  if (!document.hidden && !(galOpen && gal.classList.contains('in') && now - galAt > 700)) view?.update(Math.min(1.06, open), t, lookV, kick, real);
 }
 useSkin(skinId, true).then(() => { if (!STILL) requestAnimationFrame((n) => { last = n; loop(n); }); });
 

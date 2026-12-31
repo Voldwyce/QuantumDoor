@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { NOISE, SUMMER, NIGHT, SEA } from './worlds.js';
+import { NOISE, SUMMER, NIGHT, SEA, DESERT } from './worlds.js';
 import { rng } from './engine.js';
 
 /* La puerta es la misma en los dos mundos: marco, hoja con ventanita de cuatro cristales, herrajes y el hueco que da al otro lado. */
@@ -145,9 +145,9 @@ export function makePortal(kind, uniforms) {
   const m = new THREE.ShaderMaterial({
     uniforms: u,
     vertexShader: 'varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec3 vW; varying vec2 vUv; uniform float uOpen, uKickT, uGain, uYaw; ${NOISE} ${{ summer: SUMMER, night: NIGHT, sea: SEA }[kind]}
+    fragmentShader: `varying vec3 vW; varying vec2 vUv; uniform float uOpen, uKickT, uGain, uYaw; ${NOISE} ${{ summer: SUMMER, night: NIGHT, sea: SEA, desert: DESERT }[kind]}
       vec2 rip(vec2 p){ return (texture2D(tNoise, p * .22 + uTime * .010).rg + texture2D(tNoise, p.yx * .61 - uTime * .017).gr - 1.) ; }
-      ${kind === 'sea' ? '' : kind === 'summer' ? `
+      ${kind === 'sea' || kind === 'desert' ? '' : kind === 'summer' ? `
       vec3 world(vec3 ro, vec3 rd){
         vec3 c = summerSky(rd, 1.);
         if (rd.y < -.004) { float t = ro.y / -rd.y; vec2 p = ro.xz + rd.xz * t; vec2 r = rip(p) * .10 / (1. + t * .05); vec3 rr = normalize(vec3(rd.x + r.x, -rd.y + abs(r.y) * .5, rd.z)); vec3 sk = summerSky(rr, 1.); float f = mix(.35, 1., pow(1. + rd.y, 3.));
@@ -168,8 +168,9 @@ export function makePortal(kind, uniforms) {
         // la membrana tiembla cerca del marco y al moverla
         float age = uTime - uKickT, d = length((vUv - vec2(.5, .46)) * vec2(1., 2.)); float wv = sin((d - age * 1.1) * 26.) * exp(-abs(d - age * 1.1) * 5.) * exp(-age * 1.6) * step(0., age);
         vec2 n = (texture2D(tNoise, vUv * vec2(.5, 1.) + uTime * .012).rg - .5) * exp(-e * 30.) * .05 + wv * .05 * normalize(vUv - vec2(.5, .46) + 1e-4);
-        rd += vec3(n, 0.); ${kind === 'sea' ? 'rd.y = rd.y * 1.5 + .10;' : 'rd.y = rd.y * 1.35 + .075;'} { float th = uYaw; rd.xz = vec2(rd.x * cos(th) + rd.z * sin(th), rd.z * cos(th) - rd.x * sin(th)); }${kind === 'night' ? ' rd.xy *= vec2(1.5, 1.25);' : ''} vec3 c = world(cameraPosition, normalize(rd));
-        c += ${{ summer: 'vec3(1., .80, .48)', night: 'vec3(.52, .40, 1.)', sea: 'vec3(.30, .95, 1.)' }[kind]} * (exp(-e * 60.) * 1.3 + abs(wv) * .5) * uOpen;
+        rd += vec3(n, 0.); ${kind === 'sea' ? 'rd.y = rd.y * 1.5 + .10;' : kind === 'desert' ? 'rd.y = rd.y * 1.25 + .055;' : 'rd.y = rd.y * 1.35 + .075;'} { float th = uYaw; rd.xz = vec2(rd.x * cos(th) + rd.z * sin(th), rd.z * cos(th) - rd.x * sin(th)); }${kind === 'night' ? ' rd.xy *= vec2(1.5, 1.25);' : ''} vec3 c = world(cameraPosition, normalize(rd));
+        c += ${{ summer: 'vec3(1., .80, .48)', night: 'vec3(.52, .40, 1.)', sea: 'vec3(.30, .95, 1.)', desert: 'vec3(1., .62, .30)' }[kind]} * (exp(-e * 60.) * 1.3 + abs(wv) * .5) * uOpen;
+        ${kind === 'desert' ? 'c *= exp(length(vW - cameraPosition) * vec3(.112, .040, .033)); c = max(c - vec3(.0, .10, .13), 0.);' : ''}
         gl_FragColor = vec4(c * uGain, 1.); }`,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), m); mesh.position.set(0, H / 2, 0); mesh.layers.enableAll();

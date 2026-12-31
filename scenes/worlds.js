@@ -121,7 +121,26 @@ export const SEA = /* glsl */`
   }
 `;
 
-const KINDS = { summer: [SUMMER, 'summerSky(d, 1.)'], night: [NIGHT, 'nightSky(d, 1.)'], dusk: [DUSK, 'duskSky(d, 1.)'] };
+/* el mar visto desde dentro: degradado de profundidad y la superficie brillando arriba */
+export const DEEP = /* glsl */`
+  uniform float uTime;
+  vec3 deepSky(vec3 d){ float u = d.y * .5 + .5; vec3 c = mix(vec3(.003, .030, .070), vec3(.010, .150, .245), smoothstep(.30, .56, u)); c = mix(c, vec3(.055, .42, .52), smoothstep(.54, .78, u)); c = mix(c, vec3(.50, .98, .95), smoothstep(.80, 1., u));
+    if (d.y > .05) { float t = 9. / d.y; vec2 p = d.xz * t; float a = texture2D(tNoise, p * .060 + uTime * .010).b, b = texture2D(tNoise, p * .075 - uTime * .009 + .4).b; float s = pow(clamp(1. - abs(a - b) * 2.4, 0., 1.), 4.); c += vec3(.55, 1., .95) * s * exp(-t * .075) * 1.5; }
+    return c; }
+`;
+/* el desierto de la escena Dunas, resumido para verse a través de la puerta */
+export const DESERT = DUSK + /* glsl */`
+  float crest(float x, float s){ x = x + (textureLod(tNoise, vec2(x * .11, s), 0.).r - .5) * 1.4; float f = fract(x), a = f / .68, b = (1. - f) / .32; float m = min(a, b); return m * (.55 + .45 * m); }
+  vec3 world(vec3 ro, vec3 rd){
+    vec3 c = duskSky(rd, 0.); float az = atan(rd.x, -rd.z);
+    for (int i = 0; i < 4; i++) { float f = float(i), k = 1.7 - f * .26, x = az * k + f * 2.37 + .15; float h = (.105 - f * .018) * (.35 + crest(x, .13 + f * .21)) - f * .048; if (rd.y < h) { float xs = x + (h - rd.y) * (2.6 + 1.6 * sin((h - rd.y) * 34. + f)), s0 = .13 + f * .21, sl = crest(xs + .012, s0) - crest(xs - .012, s0); float lit = mix(.62, smoothstep(-.012, .012, sl), smoothstep(.02, .42, crest(xs, s0))); vec2 g = vec2(az * 24. + rd.y * 60., rd.y * 210.); float r = .5 + .5 * sin(g.y + texture2D(tNoise, g * .013).r * 22.);
+      vec3 s = mix(vec3(.36, .13, .085), vec3(1.10, .52, .23), lit * .85 + .15 * r); s *= .85 + .25 * texture2D(tNoise, vec2(az * 2., rd.y * 6.) + f).g; c = mix(s, vec3(1.02, .50, .30), (3. - f) * .20); } }
+    if (rd.y < -.075) { float t = 1.3 / -rd.y; vec2 p = ro.xz + rd.xz * t; float ph = (p.x * .955 + p.y * .295) * 26. + (texture2D(tNoise, p * .05).r - .5) * 34.; float r = sin(ph) * .5 + .5; vec3 s = mix(vec3(.50, .20, .10), vec3(1.12, .55, .25), r * .6 + .4 * texture2D(tNoise, p * .3).g); c = mix(s, c, smoothstep(-.14, -.075, rd.y)); }
+    return c;
+  }
+`;
+
+const KINDS = { summer: [SUMMER, 'summerSky(d, 1.)'], night: [NIGHT, 'nightSky(d, 1.)'], dusk: [DUSK, 'duskSky(d, 1.)'], deep: [DEEP, 'deepSky(d)'] };
 
 export function skyMesh(kind, uniforms) {
   const m = new THREE.ShaderMaterial({
